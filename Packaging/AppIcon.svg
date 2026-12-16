@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+  <title>VPS Monitor</title>
+  <defs>
+    <linearGradient id="base" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#2C3444"/>
+      <stop offset="1" stop-color="#141821"/>
+    </linearGradient>
+  </defs>
+  <!-- macOS icon grid: 824 px tile centred in 1024 -->
+  <rect x="100" y="100" width="824" height="824" rx="186" fill="url(#base)"/>
+  <!-- CPU, RAM and disk: meters stacked like the units of a rack -->
+  <g fill="#465067">
+    <rect x="232" y="266" width="560" height="124" rx="62"/>
+    <rect x="232" y="450" width="560" height="124" rx="62"/>
+    <rect x="232" y="634" width="560" height="124" rx="62"/>
+  </g>
+  <rect x="232" y="266" width="250" height="124" rx="62" fill="#4C9DFF"/>
+  <rect x="232" y="450" width="350" height="124" rx="62" fill="#4C9DFF"/>
+  <rect x="232" y="634" width="460" height="124" rx="62" fill="#FFA23E"/>
+</svg>

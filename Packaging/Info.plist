@@ -6,6 +6,8 @@
     <string>es</string>
     <key>CFBundleExecutable</key>
     <string>VPSMonitor</string>
+    <key>CFBundleIconFile</key>
+    <string>AppIcon</string>
     <key>CFBundleIdentifier</key>
     <string>com.vpsmonitor.app</string>
     <key>CFBundleInfoDictionaryVersion</key>

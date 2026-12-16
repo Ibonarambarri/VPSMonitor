@@ -101,9 +101,10 @@ trap 'exit 143' TERM
 # Run from the project so Cargo reads .cargo/config.toml (minimum macOS version).
 (cd "$root" && cargo build --release --locked --target-dir "$root/target")
 
-mkdir -p "$applications" "$launch_agents" "$staging/Contents/MacOS"
+mkdir -p "$applications" "$launch_agents" "$staging/Contents/MacOS" "$staging/Contents/Resources"
 install -m 755 "$root/target/release/VPSMonitor" "$staging/Contents/MacOS/VPSMonitor"
 install -m 644 "$root/Packaging/Info.plist" "$staging/Contents/Info.plist"
+install -m 644 "$root/Packaging/AppIcon.icns" "$staging/Contents/Resources/AppIcon.icns"
 install -m 644 "$root/Packaging/com.vpsmonitor.app.plist" "$agent_staging"
 plutil -remove ProgramArguments.1 "$agent_staging"
 plutil -insert ProgramArguments.1 -string "$app" "$agent_staging"
