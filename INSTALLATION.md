@@ -42,7 +42,7 @@ Pulsa el icono de servidor en la barra de menús y elige **Ajustes…**.
 - **VPS:** elige cuál editar, añade otro o elimínalo.
 - **Host o IP, Usuario, Puerto:** los de tu conexión SSH.
 - **Clave SSH:** ruta absoluta o que empiece por `~`. Déjala vacía para usar tu configuración de SSH.
-- **Abrir SSH en:** Terminal o Warp. La primera vez, macOS pide permiso para controlar Terminal.
+- **Abrir SSH en:** Terminal, Ghostty (1.3 o posterior) o Warp. Con Terminal y Ghostty, macOS pide permiso la primera vez.
 - **Coolify y Token:** déjalos vacíos si no lo usas.
 - **Comprobar cada:** con el menú cerrado. Con el menú abierto, los recursos se actualizan cada 2 s.
 - **Notificaciones:** avisos de macOS cuando algo falla y cuando se resuelve.
@@ -87,5 +87,5 @@ El motivo de cada fallo aparece bajo el nombre del VPS; deja el cursor encima pa
 - **SSH funciona en Terminal, pero no en la app:** comprueba la conexión sin preguntas con `ssh -o BatchMode=yes -o IdentitiesOnly=yes -p PUERTO -i CLAVE USUARIO@HOST true`. Suele faltar la huella en `known_hosts` o la clave en el agente.
 - **Coolify rechazó el token:** revisa que siga vigente y que pueda leer proyectos, aplicaciones, servicios y bases de datos.
 - **Falta el token de Coolify:** si denegaste el acceso a Keychain, reinicia la app y pulsa **Permitir siempre**.
-- **No se abre Terminal:** concede el permiso en **Ajustes del Sistema > Privacidad y seguridad > Automatización**, o reinicia la decisión con `tccutil reset AppleEvents com.vpsmonitor.app`.
+- **No se abre Terminal o Ghostty:** concede el permiso en **Ajustes del Sistema > Privacidad y seguridad > Automatización**, o reinicia la decisión con `tccutil reset AppleEvents com.vpsmonitor.app`.
 - **La app no aparece:** no está en el Dock, sino en la barra de menús. Ábrela con `open ~/Applications/VPSMonitor.app`.

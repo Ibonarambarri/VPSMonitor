@@ -183,7 +183,11 @@ pub fn open_terminal(config: &Config) -> Result<(), String> {
     {
         return Err(format!("No se encontró la clave privada SSH en {}.", arguments[i + 1]));
     }
-    if config.terminal == "warp" { open_warp(&arguments, config.host.trim()) } else { open_apple_terminal(&arguments) }
+    match config.terminal.as_str() {
+        "warp" => open_warp(&arguments, config.host.trim()),
+        "ghostty" => open_ghostty(&arguments),
+        _ => open_apple_terminal(&arguments),
+    }
 }
 
 fn open_apple_terminal(arguments: &[String]) -> Result<(), String> {
@@ -193,14 +197,50 @@ fn open_apple_terminal(arguments: &[String]) -> Result<(), String> {
             do script (item 1 of argv)
         end tell
     end run"#;
-    let command = std::iter::once(SSH).chain(arguments.iter().map(String::as_str)).map(quote).collect::<Vec<_>>().join(" ");
-    run("/usr/bin/osascript", &["-e", APPLESCRIPT, "--", &command]).map_err(|message| {
-        if message.contains("-1743") {
-            "macOS bloqueó Terminal. Permite VPS Monitor en Ajustes del Sistema > Privacidad y seguridad > Automatización.".into()
-        } else {
-            message
-        }
+    run("/usr/bin/osascript", &["-e", APPLESCRIPT, "--", &shell_command(arguments)]).map_err(|e| automation_error("Terminal", e))
+}
+
+fn open_ghostty(arguments: &[String]) -> Result<(), String> {
+    const ID: &str = "com.mitchellh.ghostty";
+    // `command` rather than `initial input`, which is lost if the shell is slow to start.
+    const APPLESCRIPT: &str = r#"on run argv
+        tell application id "com.mitchellh.ghostty"
+            activate
+            set options to new surface configuration
+            set command of options to item 1 of argv
+            new window with configuration options
+        end tell
+    end run"#;
+    let running = output("/usr/bin/osascript", &["-e", &format!("application id \"{ID}\" is running")])
+        .map_err(|_| "No se encontró Ghostty. Instálalo o elige otra terminal en Ajustes.")?;
+    let command = ghostty_command(arguments);
+    if running != "true" {
+        // Use the window Ghostty opens at launch instead of leaving it empty behind ours.
+        return run("/usr/bin/open", &["-b", ID, "--args", &format!("--initial-command={command}")]);
+    }
+    run("/usr/bin/osascript", &["-e", APPLESCRIPT, "--", &command]).map_err(|e| {
+        // The script does not compile against versions without a scripting dictionary.
+        if e.contains("-2741") { "Abrir SSH necesita Ghostty 1.3 o posterior.".into() } else { automation_error("Ghostty", e) }
     })
+}
+
+/// Most servers do not know Ghostty's own TERM, xterm-ghostty. The local shell at the
+/// end keeps the window open, so that the reason of a failed connection can be read.
+fn ghostty_command(arguments: &[String]) -> String {
+    let script = format!("TERM=xterm-256color {}; exec \"${{SHELL:-/bin/zsh}}\" -l", shell_command(arguments));
+    format!("/bin/sh -c {}", quote(&script))
+}
+
+fn shell_command(arguments: &[String]) -> String {
+    std::iter::once(SSH).chain(arguments.iter().map(String::as_str)).map(quote).collect::<Vec<_>>().join(" ")
+}
+
+fn automation_error(app: &str, message: String) -> String {
+    if message.contains("-1743") {
+        format!("macOS bloqueó {app}. Permite VPS Monitor en Ajustes del Sistema > Privacidad y seguridad > Automatización.")
+    } else {
+        message
+    }
 }
 
 fn open_warp(arguments: &[String], host: &str) -> Result<(), String> {
@@ -238,8 +278,13 @@ fn quote(value: &str) -> String {
 }
 
 fn run(program: &str, arguments: &[&str]) -> Result<(), String> {
+    output(program, arguments).map(drop)
+}
+
+fn output(program: &str, arguments: &[&str]) -> Result<String, String> {
     let output = Command::new(program).args(arguments).output().map_err(|e| e.to_string())?;
-    if output.status.success() { Ok(()) } else { Err(String::from_utf8_lossy(&output.stderr).trim().to_string()) }
+    let text = |bytes: &[u8]| String::from_utf8_lossy(bytes).trim().to_string();
+    if output.status.success() { Ok(text(&output.stdout)) } else { Err(text(&output.stderr)) }
 }
 
 #[cfg(test)]
@@ -257,6 +302,10 @@ mod tests {
         let arguments = arguments(&with_key).unwrap();
         assert_eq!(arguments[..6], ["-p", "2222", "-o", "IdentitiesOnly=yes", "-i", "/tmp/it's"]);
         assert_eq!(warp_command(&arguments), r"ssh -p 2222 -o IdentitiesOnly=yes -i '/tmp/it'\''s' root@h");
+        // Run it with a stand-in for ssh: the quoting has to survive two shells.
+        let command = ghostty_command(&arguments).replace(SSH, "/usr/bin/printf").replace("-p", "%s|");
+        let output = Command::new("/bin/sh").args(["-c", &command]).env("SHELL", "/usr/bin/true").output().unwrap();
+        assert_eq!(String::from_utf8_lossy(&output.stdout), "2222|-o|IdentitiesOnly=yes|-i|/tmp/it's|--|root@h|");
     }
 
     #[test]
@@ -288,6 +337,14 @@ mod tests {
         let mut command = Command::new("/bin/sh");
         command.args(["-c", "echo 'Permission denied' >&2; exit 255"]);
         assert_eq!(Session::start(command).err().unwrap(), "Permission denied");
+    }
+
+    /// Opens a real window: VPSMONITOR_TEST_GHOSTTY=1 cargo test ghostty_window
+    #[test]
+    fn ghostty_window() {
+        if std::env::var("VPSMONITOR_TEST_GHOSTTY").is_ok() {
+            open_terminal(&Config { terminal: "ghostty".into(), port: "1".into(), ..config("127.0.0.1") }).unwrap();
+        }
     }
 
     /// Set VPSMONITOR_TEST_SSH_HOST and VPSMONITOR_TEST_SSH_KEY to run it.

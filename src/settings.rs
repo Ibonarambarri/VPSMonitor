@@ -10,7 +10,7 @@ use objc2_app_kit::*;
 use objc2_foundation::*;
 use std::cell::{Cell, RefCell};
 
-const TERMINALS: [(&str, &str); 2] = [("appleTerminal", "Terminal"), ("warp", "Warp")];
+const TERMINALS: [(&str, &str); 3] = [("appleTerminal", "Terminal"), ("ghostty", "Ghostty"), ("warp", "Warp")];
 
 struct Draft {
     profile: Profile,
