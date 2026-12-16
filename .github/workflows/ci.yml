@@ -13,7 +13,7 @@ concurrency:
 
 jobs:
   tests:
-    name: Swift tests
+    name: Rust tests
     runs-on: macos-14
     timeout-minutes: 15
 
@@ -21,9 +21,9 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v6
 
-      - name: Show Swift toolchain
-        run: swift --version
+      - name: Show Rust toolchain
+        run: rustup update stable && cargo --version
 
       - name: Run tests
-        run: swift test
+        run: cargo test --locked
 

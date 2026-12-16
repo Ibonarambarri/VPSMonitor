@@ -98,11 +98,11 @@ trap 'exit 129' HUP
 trap 'exit 130' INT
 trap 'exit 143' TERM
 
-swift build -c release --package-path "$root"
-bin_path=$(swift build -c release --package-path "$root" --show-bin-path)
+# Run from the project so Cargo reads .cargo/config.toml (minimum macOS version).
+(cd "$root" && cargo build --release --locked --target-dir "$root/target")
 
 mkdir -p "$applications" "$launch_agents" "$staging/Contents/MacOS"
-install -m 755 "$bin_path/VPSMonitor" "$staging/Contents/MacOS/VPSMonitor"
+install -m 755 "$root/target/release/VPSMonitor" "$staging/Contents/MacOS/VPSMonitor"
 install -m 644 "$root/Packaging/Info.plist" "$staging/Contents/Info.plist"
 install -m 644 "$root/Packaging/com.vpsmonitor.app.plist" "$agent_staging"
 plutil -remove ProgramArguments.1 "$agent_staging"

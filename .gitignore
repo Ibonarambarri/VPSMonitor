@@ -4,6 +4,9 @@
 .LSOverride
 ._*
 
+# Cargo
+/target/
+
 # Swift Package Manager
 .build/
 .build-*/
